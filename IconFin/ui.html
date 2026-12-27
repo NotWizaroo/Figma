@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #ffffff;
+  --bg2:     #f5f5f5;
+  --bg3:     #ebebeb;
+  --border:  #e6e6e6;
+  --text:    #1a1a1a;
+  --text2:   #666666;
+  --text3:   #999999;
+  --accent:  #0d99ff;
+  --accent2: #0b85e5;
+  --r:       6px;
+  --font:    'Inter', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 12px;
+  color: var(--text);
+  background: var(--bg);
+  width: 400px;
+  height: 560px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 44px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.header-title { font-size: 13px; font-weight: 600; }
+.badge {
+  background: var(--bg2);
+  border-radius: 100px;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--text2);
+  font-weight: 500;
+}
+.badge.dim { opacity: 0; pointer-events: none; }
+.header-gap { flex: 1; }
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+.btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 500;
+  font-family: var(--font);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background 0.1s;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--bg2); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover { background: var(--accent2); border-color: var(--accent2); }
+
+/* ── Content area ────────────────────────────────────────────────────────── */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* ── Empty state ─────────────────────────────────────────────────────────── */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  text-align: center;
+  padding: 32px 24px;
+}
+.empty-icon { font-size: 36px; opacity: 0.25; line-height: 1; }
+.empty-title { font-size: 13px; font-weight: 600; color: var(--text); margin-top: 4px; }
+.empty-desc { font-size: 11px; color: var(--text3); line-height: 1.6; max-width: 240px; }
+
+/* ── Item rows ───────────────────────────────────────────────────────────── */
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  cursor: default;
+  transition: background 0.1s;
+}
+.item:hover { background: var(--bg2); }
+.item:last-child { border-bottom: none; }
+
+.item-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  border: 1.5px dashed var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--bg2);
+  transition: border-color 0.15s, border-style 0.15s, background 0.1s;
+  position: relative;
+}
+.item-thumb:hover { border-color: var(--accent); border-style: solid; }
+.item-thumb.has-icon { border-style: solid; border-color: var(--border); background: var(--bg); }
+.item-thumb img { width: 28px; height: 28px; object-fit: contain; }
+.item-thumb .plus { font-size: 18px; color: var(--text3); line-height: 1; }
+
+.item-info { flex: 1; min-width: 0; }
+.item-label {
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.item-sub {
+  font-size: 10px;
+  color: var(--text3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+.item-sub.no-match { font-style: italic; }
+
+.item-swap {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text2);
+  font-size: 14px;
+  transition: background 0.1s, color 0.1s;
+  font-family: var(--font);
+}
+.item-swap:hover { background: var(--bg3); color: var(--text); }
+
+/* ── Footer ──────────────────────────────────────────────────────────────── */
+.footer {
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.footer .btn-primary { flex: 1; justify-content: center; height: 32px; font-size: 12px; }
+.footer .btn-ghost { color: var(--text3); border-color: transparent; background: transparent; }
+.footer .btn-ghost:hover { background: var(--bg2); color: var(--text); border-color: var(--border); }
+
+/* ── Picker overlay ──────────────────────────────────────────────────────── */
+.picker {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+  transform: translateX(0);
+  transition: transform 0.18s ease;
+}
+.picker.hidden { transform: translateX(100%); pointer-events: none; }
+
+.picker-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 44px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.picker-header-title {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.picker-back {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: var(--text);
+  font-family: var(--font);
+  transition: background 0.1s;
+}
+.picker-back:hover { background: var(--bg2); }
+
+.picker-search-wrap {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.picker-search {
+  width: 100%;
+  height: 30px;
+  border-radius: var(--r);
+  border: 1px solid var(--border);
+  padding: 0 10px;
+  font-size: 12px;
+  font-family: var(--font);
+  color: var(--text);
+  outline: none;
+  background: var(--bg2);
+  transition: border-color 0.15s, background 0.15s;
+}
+.picker-search:focus { border-color: var(--accent); background: var(--bg); }
+
+.picker-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 12px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  align-content: start;
+}
+
+/* ── Icon cards ──────────────────────────────────────────────────────────── */
+.icon-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px 6px;
+  border-radius: var(--r);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: background 0.1s, border-color 0.1s;
+  text-align: center;
+  min-width: 0;
+}
+.icon-card:hover { background: var(--bg2); }
+.icon-card.active { border-color: var(--accent); background: #e8f4ff; }
+.icon-card.top-match { border-color: transparent; }
+
+.icon-card-img {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: var(--bg2);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.icon-card-img img { width: 32px; height: 32px; object-fit: contain; }
+
+.icon-card-name {
+  font-size: 9px;
+  color: var(--text2);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+
+.match-pip {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-right: 3px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.picker-section-label {
+  grid-column: 1 / -1;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 8px 0 4px;
+}
+.picker-section-label:first-child { padding-top: 2px; }
+
+.picker-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--text3);
+  font-size: 11px;
+  padding: 32px 0;
+}
+
+/* ── Spinner ─────────────────────────────────────────────────────────────── */
+.spin {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+  display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Scrollbar ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: #d0d0d0; }
+</style>
+</head>
+<body>
+
+<!-- ── Main view ────────────────────────────────────────────────────────────── -->
+<div id="main">
+  <div class="header">
+    <span class="header-title">IconFin</span>
+    <span class="badge dim" id="icon-badge">0 icons</span>
+    <div class="header-gap"></div>
+    <button class="btn" id="rescan-btn" onclick="rescan()">↺ Rescan</button>
+  </div>
+
+  <div class="content" id="content">
+    <div class="empty" id="empty-state">
+      <div class="empty-icon">⊞</div>
+      <div class="empty-title">Select a card to start</div>
+      <div class="empty-desc">
+        Select a frame or component with list items in Figma.
+        Place your icon set at the top level of the page — not inside any groups or frames.
+      </div>
+    </div>
+    <div id="items-list" style="display:none"></div>
+  </div>
+
+  <div class="footer">
+    <button class="btn btn-ghost" id="clear-btn" onclick="clearAll()" style="display:none">Clear all</button>
+    <button class="btn btn-primary" id="apply-btn" disabled onclick="applyAll()">Apply</button>
+  </div>
+</div>
+
+<!-- ── Picker panel ──────────────────────────────────────────────────────────── -->
+<div class="picker hidden" id="picker">
+  <div class="picker-header">
+    <button class="picker-back" onclick="closePicker()">‹</button>
+    <span class="picker-header-title" id="picker-title">Choose icon</span>
+    <button class="btn" onclick="clearCurrentItem()">Clear</button>
+  </div>
+  <div class="picker-search-wrap">
+    <input class="picker-search" id="picker-search" type="search"
+           placeholder="Search icons…" oninput="onPickerSearch(this.value)" autocomplete="off">
+  </div>
+  <div class="picker-grid" id="picker-grid"></div>
+</div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+let icons   = [];   // Array<{id,name,width,height}>
+let items   = [];   // Array<{id,text,textNodeId,rowNodeId}>
+let matches = {};   // { rowNodeId: iconId }
+let previews = {};  // { iconId: 'loading' | 'error' | dataURL }
+
+let pickerFor    = null;  // rowNodeId of the item being edited in picker
+let pickerFilter = '';
+
+// Preview request queue
+let previewQueue   = [];
+let previewPending = false;
+
+// ─── Matching ─────────────────────────────────────────────────────────────────
+
+function tokenize(str) {
+  return str.toLowerCase()
+    .replace(/[\/\\|_\-\.]/g, ' ')
+    .split(/\s+/)
+    .filter(t => t.length >= 2);
+}
+
+function scoreMatch(iconName, itemText) {
+  const iTokens = tokenize(iconName);
+  const tTokens = tokenize(itemText);
+  if (!iTokens.length || !tTokens.length) return 0;
+
+  let score = 0;
+  for (const t of tTokens) {
+    for (const i of iTokens) {
+      if (i === t)                              score += 4;
+      else if (i.startsWith(t) || t.startsWith(i)) score += 2;
+      else if (i.includes(t)  || t.includes(i))    score += 1;
+    }
+  }
+  return score;
+}
+
+function bestMatch(itemText) {
+  let best = null, bestScore = 0;
+  for (const icon of icons) {
+    const s = scoreMatch(icon.name, itemText);
+    if (s > bestScore) { bestScore = s; best = icon; }
+  }
+  return best; // null if nothing > 0
+}
+
+function autoMatch() {
+  for (const item of items) {
+    if (matches[item.id]) continue;  // keep manual picks
+    const icon = bestMatch(item.text);
+    if (icon) matches[item.id] = icon.id;
+  }
+}
+
+// ─── Preview loading ──────────────────────────────────────────────────────────
+
+function requestPreviews(ids) {
+  const toLoad = ids.filter(id => id && !previews[id]);
+  for (const id of toLoad) {
+    if (!previewQueue.includes(id)) previewQueue.push(id);
+    previews[id] = 'loading';
+  }
+  flushQueue();
+}
+
+function flushQueue() {
+  if (previewPending || previewQueue.length === 0) return;
+  const batch = previewQueue.splice(0, 16);
+  previewPending = true;
+  send('preview', { ids: batch });
+}
+
+// ─── Render helpers ───────────────────────────────────────────────────────────
+
+function esc(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function thumbHTML(iconId) {
+  if (!iconId) {
+    return `<span class="plus">+</span>`;
+  }
+  const p = previews[iconId];
+  if (p && p !== 'loading' && p !== 'error') {
+    return `<img src="${p}" alt="">`;
+  }
+  if (p === 'loading') {
+    return `<span class="spin"></span>`;
+  }
+  // error or not yet requested — show short name
+  const icon = icons.find(i => i.id === iconId);
+  return `<span style="font-size:9px;color:var(--text3);padding:2px">${icon ? esc(icon.name.slice(0,4)) : '?'}</span>`;
+}
+
+// ─── Main render ──────────────────────────────────────────────────────────────
+
+function render() {
+  const emptyEl  = document.getElementById('empty-state');
+  const listEl   = document.getElementById('items-list');
+  const applyBtn = document.getElementById('apply-btn');
+  const clearBtn = document.getElementById('clear-btn');
+
+  if (items.length === 0) {
+    emptyEl.style.display = '';
+    listEl.style.display  = 'none';
+    applyBtn.disabled = true;
+    clearBtn.style.display = 'none';
+    return;
+  }
+
+  emptyEl.style.display = 'none';
+  listEl.style.display  = '';
+
+  const matchedCount = items.filter(i => matches[i.id]).length;
+  applyBtn.disabled = matchedCount === 0;
+  applyBtn.textContent = `Apply (${matchedCount}/${items.length})`;
+  clearBtn.style.display = matchedCount > 0 ? '' : 'none';
+
+  listEl.innerHTML = items.map(item => {
+    const iconId = matches[item.id] || null;
+    const icon   = iconId ? icons.find(i => i.id === iconId) : null;
+    const hasIcon = !!iconId;
+
+    return `
+      <div class="item">
+        <div class="item-thumb ${hasIcon ? 'has-icon' : ''}" onclick="openPicker('${esc(item.id)}')">
+          ${thumbHTML(iconId)}
+        </div>
+        <div class="item-info">
+          <div class="item-label">${esc(item.text)}</div>
+          ${icon
+            ? `<div class="item-sub">${esc(icon.name)}</div>`
+            : `<div class="item-sub no-match">No match — click to pick</div>`
+          }
+        </div>
+        <button class="item-swap" onclick="openPicker('${esc(item.id)}')" title="Change icon">⇄</button>
+      </div>
+    `;
+  }).join('');
+
+  // Kick off preview loading for all matched icons
+  const matchedIds = items.map(i => matches[i.id]).filter(Boolean);
+  requestPreviews(matchedIds);
+}
+
+// ─── Picker ───────────────────────────────────────────────────────────────────
+
+function openPicker(rowNodeId) {
+  pickerFor    = rowNodeId;
+  pickerFilter = '';
+  document.getElementById('picker-search').value = '';
+
+  const item = items.find(i => i.id === rowNodeId);
+  document.getElementById('picker-title').textContent =
+    item ? `Icon for "${item.text}"` : 'Choose icon';
+
+  document.getElementById('picker').classList.remove('hidden');
+  setTimeout(() => document.getElementById('picker-search').focus(), 50);
+  renderPicker();
+}
+
+function closePicker() {
+  document.getElementById('picker').classList.add('hidden');
+  pickerFor = null;
+}
+
+function clearCurrentItem() {
+  if (pickerFor) {
+    delete matches[pickerFor];
+    closePicker();
+    render();
+  }
+}
+
+function onPickerSearch(val) {
+  pickerFilter = val.toLowerCase().trim();
+  renderPicker();
+}
+
+function renderPicker() {
+  const item       = pickerFor ? items.find(i => i.id === pickerFor) : null;
+  const selectedId = pickerFor ? (matches[pickerFor] || null) : null;
+
+  // Filter by search query
+  let pool = icons;
+  if (pickerFilter) {
+    pool = icons.filter(ic => ic.name.toLowerCase().includes(pickerFilter));
+  }
+
+  // Score against current item
+  const scored = pool.map(icon => ({
+    icon,
+    score: item ? scoreMatch(icon.name, item.text) : 0,
+    selected: icon.id === selectedId,
+  }));
+
+  // Sort: selected first → score desc → name asc
+  scored.sort((a, b) => {
+    if (a.selected !== b.selected) return a.selected ? -1 : 1;
+    if (b.score !== a.score) return b.score - a.score;
+    return a.icon.name.localeCompare(b.icon.name);
+  });
+
+  // Pre-load previews for first visible batch
+  const previewIds = scored.slice(0, 48).map(s => s.icon.id);
+  requestPreviews(previewIds);
+
+  const grid = document.getElementById('picker-grid');
+
+  if (scored.length === 0) {
+    grid.innerHTML = `<div class="picker-empty">No icons found</div>`;
+    return;
+  }
+
+  // Separate into "top matches" and "rest" when not searching
+  let html = '';
+  const topMatches = !pickerFilter ? scored.filter(s => s.score > 0 || s.selected) : [];
+  const rest       = !pickerFilter ? scored.filter(s => s.score === 0 && !s.selected) : scored;
+
+  function cardHTML({ icon, score, selected }) {
+    const p = previews[icon.id];
+    let imgInner;
+    if (p && p !== 'loading' && p !== 'error') {
+      imgInner = `<img src="${p}" alt="">`;
+    } else if (p === 'loading') {
+      imgInner = `<span class="spin"></span>`;
+    } else {
+      imgInner = `<span style="font-size:9px;color:var(--text3)">${esc(icon.name.slice(0,5))}</span>`;
+    }
+
+    const pip = score > 0 && !pickerFilter ? `<span class="match-pip"></span>` : '';
+
+    return `
+      <div class="icon-card ${selected ? 'active' : ''}" onclick="pickIcon('${esc(icon.id)}')">
+        <div class="icon-card-img">${imgInner}</div>
+        <div class="icon-card-name">${pip}${esc(icon.name)}</div>
+      </div>
+    `;
+  }
+
+  if (topMatches.length && !pickerFilter) {
+    html += `<div class="picker-section-label">Best matches</div>`;
+    html += topMatches.map(cardHTML).join('');
+  }
+
+  if (rest.length) {
+    if (topMatches.length && !pickerFilter) {
+      html += `<div class="picker-section-label">All icons</div>`;
+    }
+    html += rest.map(cardHTML).join('');
+  }
+
+  grid.innerHTML = html;
+}
+
+function pickIcon(iconId) {
+  if (!pickerFor) return;
+  matches[pickerFor] = iconId;
+  closePicker();
+  render();
+}
+
+// ─── Actions ──────────────────────────────────────────────────────────────────
+
+function rescan() {
+  const btn = document.getElementById('rescan-btn');
+  btn.textContent = '↺ Scanning…';
+  btn.disabled = true;
+  send('rescan');
+}
+
+function clearAll() {
+  matches = {};
+  render();
+}
+
+function applyAll() {
+  const matchList = items
+    .filter(i => matches[i.id])
+    .map(i => ({
+      rowNodeId:  i.rowNodeId,
+      iconId:     matches[i.id],
+      textNodeId: i.textNodeId,
+    }));
+
+  if (!matchList.length) return;
+
+  const btn = document.getElementById('apply-btn');
+  btn.disabled = true;
+  btn.textContent = 'Applying…';
+
+  send('apply', { matches: matchList });
+}
+
+// ─── Message bus ──────────────────────────────────────────────────────────────
+
+function send(type, data) {
+  parent.postMessage({ pluginMessage: { type, ...data } }, '*');
+}
+
+window.onmessage = event => {
+  const msg = event.data?.pluginMessage;
+  if (!msg) return;
+
+  switch (msg.type) {
+
+    case 'init': {
+      icons = msg.icons || [];
+      items = msg.items || [];
+      updateBadge();
+      autoMatch();
+      render();
+      break;
+    }
+
+    case 'icons-updated': {
+      icons = msg.icons || [];
+      updateBadge();
+      // Re-run automatch but don't wipe manual picks that are still valid
+      const validIconIds = new Set(icons.map(i => i.id));
+      for (const key of Object.keys(matches)) {
+        if (!validIconIds.has(matches[key])) delete matches[key];
+      }
+      autoMatch();
+      render();
+      if (pickerFor) renderPicker();
+      const btn = document.getElementById('rescan-btn');
+      btn.textContent = '↺ Rescan';
+      btn.disabled = false;
+      break;
+    }
+
+    case 'items-updated': {
+      const incoming = msg.items || [];
+      // Clean up matches for items no longer present
+      const incomingIds = new Set(incoming.map(i => i.id));
+      for (const key of Object.keys(matches)) {
+        if (!incomingIds.has(key)) delete matches[key];
+      }
+      items = incoming;
+      autoMatch();
+      render();
+      if (pickerFor) renderPicker();
+      break;
+    }
+
+    case 'previews': {
+      previewPending = false;
+      for (const { id, data } of msg.results) {
+        if (data) {
+          // Convert number[] → base64 data URL
+          const u8  = new Uint8Array(data);
+          let bin   = '';
+          for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+          previews[id] = 'data:image/png;base64,' + btoa(bin);
+        } else {
+          previews[id] = 'error';
+        }
+      }
+      render();
+      if (pickerFor) renderPicker();
+      flushQueue();   // continue loading remaining
+      break;
+    }
+
+    case 'applied': {
+      const btn = document.getElementById('apply-btn');
+      btn.textContent = 'Applied ✓';
+      setTimeout(() => {
+        btn.disabled = false;
+        render();
+      }, 2000);
+      break;
+    }
+
+    case 'error': {
+      const btn = document.getElementById('apply-btn');
+      btn.textContent = 'Error — retry';
+      btn.disabled = false;
+      console.error('[IconFin]', msg.message);
+      break;
+    }
+  }
+};
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function updateBadge() {
+  const badge = document.getElementById('icon-badge');
+  badge.textContent = icons.length + ' icon' + (icons.length === 1 ? '' : 's');
+  badge.classList.toggle('dim', icons.length === 0);
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+
+send('ready');
+</script>
+</body>
+</html>

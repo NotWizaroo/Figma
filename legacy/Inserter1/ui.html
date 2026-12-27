@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <textarea id="jsonInput" rows="10" cols="50"></textarea>
+  <button id="createButton">Create Elements</button>
+  <script>
+    document.getElementById('createButton').onclick = () => {
+      const jsonInput = document.getElementById('jsonInput').value;
+      parent.postMessage({ pluginMessage: { type: 'create-elements', jsonString: jsonInput } }, '*');
+    };
+  </script>
+</body>
+</html>

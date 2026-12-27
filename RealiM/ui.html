@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: #f8f8fb;
+        color: #111;
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .card {
+        background: white;
+        border-radius: 10px;
+        padding: 12px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+        border: 1px solid #e6e7ec;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #888;
+      }
+      input[type='file'] {
+        padding: 8px;
+        border: 1px solid #dcdde3;
+        border-radius: 8px;
+        background: #fafbff;
+        font-size: 12px;
+      }
+      .thumbs {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+        gap: 8px;
+        max-height: 140px;
+        overflow: auto;
+        margin-bottom: 12px;
+        border: 1px solid #eee;
+        padding: 4px;
+        border-radius: 6px;
+      }
+      .thumb {
+        position: relative;
+        padding-top: 100%;
+        border-radius: 6px;
+        overflow: hidden;
+        background: #f1f2f6;
+      }
+      .thumb img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .meta {
+        font-size: 11px;
+        color: #666;
+        margin-bottom: 12px;
+        line-height: 1.4;
+      }
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      button {
+        flex: 1;
+        height: 36px;
+        border-radius: 8px;
+        border: none;
+        background: #0d99ff;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 13px;
+      }
+      button:hover {
+        opacity: 0.9;
+      }
+      button.secondary {
+        background: #f0f0f2;
+        color: #111;
+      }
+      button.outline {
+        background: transparent;
+        border: 1px solid #dcdde3;
+        color: #444;
+      }
+      #loading-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(255, 255, 255, 0.8);
+        z-index: 10;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loading-overlay">Загружаем кэш...</div>
+    <h1>RealiM</h1>
+    <div class="card">
+      <div class="field">
+        <label for="images">Загрузить новые</label>
+        <input id="images" type="file" accept="image/*" multiple />
+      </div>
+      
+      <div class="meta" id="meta">Загрузите картинки или используйте кэш.</div>
+      <div class="thumbs" id="thumbs"></div>
+
+      <div class="actions">
+        <button id="apply">Применить к выделению</button>
+        <div class="row">
+          <button class="outline" id="save">Запомнить пак</button>
+          <button class="outline" id="clear">Очистить</button>
+        </div>
+        <button class="secondary" id="cancel">Закрыть</button>
+      </div>
+    </div>
+
+    <script>
+      const fileInput = document.getElementById('images');
+      const thumbs = document.getElementById('thumbs');
+      const meta = document.getElementById('meta');
+      const applyButton = document.getElementById('apply');
+      const saveButton = document.getElementById('save');
+      const clearButton = document.getElementById('clear');
+      const cancelButton = document.getElementById('cancel');
+      const loader = document.getElementById('loading-overlay');
+
+      let images = [];
+
+      const render = () => {
+        if (images.length === 0) {
+          meta.textContent = 'Пак пуст. Выберите файлы.';
+          thumbs.style.display = 'none';
+          saveButton.disabled = true;
+          applyButton.disabled = true;
+        } else {
+          meta.textContent = `В паке: ${images.length} шт. Они сохранятся в памяти Figma, если нажать "Запомнить".`;
+          thumbs.style.display = 'grid';
+          saveButton.disabled = false;
+          applyButton.disabled = false;
+        }
+
+        thumbs.innerHTML = '';
+        images.slice(0, 24).forEach((img) => {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'thumb';
+          const imageEl = document.createElement('img');
+          
+          // Если это закэшированные байты, делаем из них URL
+          const blob = new Blob([new Uint8Array(img.bytes)], { type: 'image/png' });
+          imageEl.src = URL.createObjectURL(blob);
+          
+          wrapper.appendChild(imageEl);
+          thumbs.appendChild(wrapper);
+        });
+      };
+
+      const readFiles = async (fileList) => {
+        const files = Array.from(fileList);
+        const result = [];
+        for (const file of files) {
+          const buffer = await file.arrayBuffer();
+          const uint8 = new Uint8Array(buffer);
+          result.push({
+            name: file.name,
+            bytes: Array.from(uint8)
+          });
+        }
+        return result;
+      };
+
+      // Слушаем сообщения от плагина (для загрузки кэша)
+      window.onmessage = (event) => {
+        const msg = event.data.pluginMessage;
+        if (msg && msg.type === 'load-cache') {
+          images = msg.images;
+          render();
+        }
+      };
+
+      fileInput.addEventListener('change', async (event) => {
+        const target = event.target;
+        if (!target.files || target.files.length === 0) return;
+        
+        loader.style.display = 'flex';
+        const newImages = await readFiles(target.files);
+        images = [...images, ...newImages];
+        render();
+        loader.style.display = 'none';
+      });
+
+      applyButton.addEventListener('click', () => {
+        parent.postMessage({ pluginMessage: { type: 'apply-images', images } }, '*');
+      });
+
+      saveButton.addEventListener('click', () => {
+        parent.postMessage({ pluginMessage: { type: 'save-images', images } }, '*');
+      });
+
+      clearButton.addEventListener('click', () => {
+        images = [];
+        render();
+        parent.postMessage({ pluginMessage: { type: 'save-images', images: [] } }, '*');
+      });
+
+      cancelButton.addEventListener('click', () => {
+        parent.postMessage({ pluginMessage: { type: 'cancel' } }, '*');
+      });
+
+      render();
+    </script>
+  </body>
+</html>
